@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Billing Reports v1</title>
+  <style>.primary-export-btn { background: #111; color: #fff; }</style>
+</head>
+<body>
+  <script>console.log("noise analytics script ignored by TraceForge");</script>
+  <main>
+    <h1>Billing Reports</h1>
+    <form>
+      <label for="email-box">Recipient email</label>
+      <input id="email-box" type="email" aria-label="Recipient email" data-testid="report-email-input" />
+
+      <label for="period-sel">Billing period</label>
+      <select id="period-sel" class="period-select" aria-label="Billing period" data-testid="period-dropdown">
+        <option value="Q3_2026">Q3 2026</option>
+        <option value="Q4_2026">Q4 2026</option>
+      </select>
+
+      <button type="submit" class="primary-export-btn" aria-label="Export CSV" data-testid="btn-export-csv">Export CSV</button>
+    </form>
+  </main>
+</body>
+</html>

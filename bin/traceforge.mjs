@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { compileToPlaywrightTS, formatLocatorExpr } from '../src/compiler.mjs';
+import { extractInteractiveElements, matchLocator } from '../src/dom_diff.mjs';
+import { healStep, buildUnifiedDiff } from '../src/healer.mjs';
+import { recordLiveTrace } from '../src/recorder.mjs';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+
+function ensureDir(filePath) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+}
+
+function cmdCompile(tracePath, outPath) {
+  const trace = JSON.parse(fs.readFileSync(tracePath, 'utf-8'));
+  const tsCode = compileToPlaywrightTS(trace);
+  ensureDir(outPath);
+  fs.writeFileSync(outPath, tsCode, 'utf-8');
+  console.log(`[compile] Generated ${path.relative(ROOT, outPath)} (${trace.steps.length} deterministic steps, $0 runtime LLM cost)`);
+  return { trace, tsCode };
+}
+
+async function cmdRun(tracePath, workflowPath, fixturePath, shouldHeal) {
+  const trace = JSON.parse(fs.readFileSync(tracePath, 'utf-8'));
+  const originalCode = fs.readFileSync(workflowPath, 'utf-8');
+  const html = fs.readFileSync(fixturePath, 'utf-8');
+  const elements = extractInteractiveElements(html);
+
+  let updatedCode = originalCode;
+  let totalCost = 0;
+  let healedCount = 0;
+  let failedCount = 0;
+
+  console.log(`\n[run] Target: ${path.basename(fixturePath)} | Stripped interactive elements: ${elements.length} | Heal: ${shouldHeal ? 'ON' : 'OFF'}`);
+
+  for (const step of trace.steps) {
+    const primary = step.locators[0];
+    const matched = matchLocator(primary, elements);
+    if (matched) {
+      console.log(`  PASS  [${step.id}] ${step.action.toUpperCase()} via ${formatLocatorExpr(primary)} ($0.0000)`);
+      continue;
+    }
+
+    console.log(`  FAIL  [${step.id}] Broken locator: ${formatLocatorExpr(primary)}`);
+    if (!shouldHeal) {
+      failedCount++;
+      continue;
+    }
+
+    const fix = await healStep(step, elements);
+    if (!fix || !matchLocator(fix.locator, elements)) {
+      console.log(`  UNHEALED [${step.id}] Could not verify replacement selector.`);
+      failedCount++;
+      continue;
+    }
+
+    const oldExpr = formatLocatorExpr(primary);
+    const newExpr = formatLocatorExpr(fix.locator);
+    updatedCode = updatedCode.replaceAll(oldExpr, newExpr);
+    totalCost += fix.estimatedCostUsd;
+    healedCount++;
+    console.log(`  HEAL  [${step.id}] ${oldExpr}  -->  ${newExpr}  (provider=${fix.provider}, est=$${fix.estimatedCostUsd.toFixed(4)})`);
+    console.log(`  PASS  [${step.id}] Verified repaired locator matches live DOM.`);
+  }
+
+  console.log(`\n[summary] Healed=${healedCount} | Failed=${failedCount} | Total LLM Cost=$${totalCost.toFixed(4)}`);
+
+  if (healedCount > 0) {
+    const patchPath = path.join(ROOT, 'patches', `${trace.name}.patch`);
+    ensureDir(patchPath);
+    const relWorkflow = path.relative(ROOT, workflowPath).replace(/\\/g, '/');
+    const diff = buildUnifiedDiff(relWorkflow, originalCode, updatedCode);
+    fs.writeFileSync(patchPath, diff, 'utf-8');
+    console.log(`[patch] Wrote reviewable git diff to ${path.relative(ROOT, patchPath)}`);
+    console.log(`\n${diff}`);
+  }
+
+  return failedCount === 0 ? 0 : 1;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const cmd = args[0] || 'demo';
+
+  if (cmd === 'demo') {
+    const tracePath = path.join(ROOT, 'demo', 'trace.json');
+    const outPath = path.join(ROOT, 'workflows', 'export_csv.ts');
+    const v1 = path.join(ROOT, 'demo', 'page_v1.html');
+    const v2 = path.join(ROOT, 'demo', 'page_v2.html');
+
+    console.log('=== TraceForge End-to-End Test ===');
+    cmdCompile(tracePath, outPath);
+    console.log('\n--- Phase 1: Run against Page v1 (happy path) ---');
+    await cmdRun(tracePath, outPath, v1, false);
+    console.log('\n--- Phase 2: Run against Page v2 (mutated UI, heal OFF) ---');
+    await cmdRun(tracePath, outPath, v2, false);
+    console.log('\n--- Phase 3: Run against Page v2 (mutated UI, heal ON) ---');
+    const code = await cmdRun(tracePath, outPath, v2, true);
+    process.exitCode = code;
+    return;
+  }
+
+  if (cmd === 'compile') {
+    const tracePath = path.resolve(args[1] || path.join(ROOT, 'demo', 'trace.json'));
+    const outIdx = args.indexOf('-o');
+    const outPath = outIdx >= 0 ? path.resolve(args[outIdx + 1]) : path.join(ROOT, 'workflows', 'compiled.ts');
+    cmdCompile(tracePath, outPath);
+    return;
+  }
+
+  if (cmd === 'run') {
+    const workflowPath = path.resolve(args[1]);
+    const fixIdx = args.indexOf('--fixture');
+    const fixturePath = fixIdx >= 0 ? path.resolve(args[fixIdx + 1]) : path.join(ROOT, 'demo', 'page_v1.html');
+    const tracePath = path.join(ROOT, 'demo', 'trace.json');
+    const shouldHeal = args.includes('--heal');
+    process.exitCode = await cmdRun(tracePath, workflowPath, fixturePath, shouldHeal);
+    return;
+  }
+
+  if (cmd === 'record') {
+    const url = args[1];
+    const goal = args[2] || 'Recorded workflow';
+    const outIdx = args.indexOf('-o');
+    const outPath = outIdx >= 0 ? path.resolve(args[outIdx + 1]) : path.join(ROOT, 'demo', 'recorded_trace.json');
+    if (!url) {
+      console.error('Usage: traceforge record <url> "<goal>" [-o trace.json]');
+      process.exitCode = 1;
+      return;
+    }
+    try {
+      await recordLiveTrace({ url, goal, outPath });
+    } catch (err) {
+      console.error(`[record] ${err.message}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  console.error('Usage: traceforge [demo | record <url> "<goal>" [-o trace.json] | compile <trace.json> -o <out.ts> | run <workflow.ts> --fixture <page.html> [--heal]]');
+  process.exitCode = 1;
+}
+
+main();

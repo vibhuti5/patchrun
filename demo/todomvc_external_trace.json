@@ -1,0 +1,52 @@
+{
+  "name": "todomvc_external",
+  "url": "https://demo.playwright.dev/todomvc/",
+  "goal": "Create two tasks and complete the first one on live TodoMVC",
+  "recordedAt": "2026-12-27T08:42:00.825Z",
+  "steps": [
+    {
+      "id": "step_1",
+      "action": "fill",
+      "value": "Ship TraceForge Show HN",
+      "idempotent": false,
+      "intent": "Add first task",
+      "locators": [
+        {
+          "kind": "css",
+          "value": ".new-todo"
+        },
+        {
+          "kind": "role",
+          "value": "textbox",
+          "name": "What needs to be done?"
+        }
+      ],
+      "element": {
+        "tag": "input",
+        "role": "textbox",
+        "text": "What needs to be done?"
+      }
+    },
+    {
+      "id": "step_2",
+      "action": "click",
+      "idempotent": true,
+      "intent": "Toggle first task completed",
+      "locators": [
+        {
+          "kind": "css",
+          "value": ".toggle"
+        },
+        {
+          "kind": "role",
+          "value": "checkbox"
+        }
+      ],
+      "element": {
+        "tag": "input",
+        "role": "checkbox",
+        "text": ""
+      }
+    }
+  ]
+}

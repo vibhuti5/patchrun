@@ -1,0 +1,47 @@
+{
+  "name": "export_csv",
+  "url": "https://app.example.com/billing/reports",
+  "goal": "Export the Q4 Billing Summary CSV report safely without double-triggering.",
+  "recordedAt": "2026-12-27T08:00:00Z",
+  "steps": [
+    {
+      "id": "step_1",
+      "action": "fill",
+      "value": "finance@acme.io",
+      "idempotent": false,
+      "intent": "Enter recipient email for CSV report",
+      "locators": [
+        { "kind": "testId", "value": "report-email-input" },
+        { "kind": "label", "value": "Recipient email" },
+        { "kind": "css", "value": "#email-box" }
+      ],
+      "element": { "tag": "input", "role": "textbox", "text": "", "ariaLabel": "Recipient email", "testId": "report-email-input" }
+    },
+    {
+      "id": "step_2",
+      "action": "select",
+      "value": "Q4_2026",
+      "idempotent": false,
+      "intent": "Select Q4 2026 billing period",
+      "locators": [
+        { "kind": "testId", "value": "period-dropdown" },
+        { "kind": "label", "value": "Billing period" },
+        { "kind": "css", "value": "select.period-select" }
+      ],
+      "element": { "tag": "select", "role": "combobox", "text": "Billing period", "ariaLabel": "Billing period", "testId": "period-dropdown" }
+    },
+    {
+      "id": "step_3",
+      "action": "click",
+      "idempotent": true,
+      "idempotencyGuard": "Export queued",
+      "intent": "Click Export CSV button to generate report",
+      "locators": [
+        { "kind": "testId", "value": "btn-export-csv" },
+        { "kind": "role", "value": "button", "name": "Export CSV" },
+        { "kind": "css", "value": ".primary-export-btn" }
+      ],
+      "element": { "tag": "button", "role": "button", "text": "Export CSV", "ariaLabel": "Export CSV", "testId": "btn-export-csv" }
+    }
+  ]
+}

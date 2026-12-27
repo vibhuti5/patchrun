@@ -1,0 +1,22 @@
+{
+  "name": "traceforge",
+  "version": "0.1.0",
+  "description": "Compile agent traces into deterministic $0-cost Playwright TypeScript with self-healing PR diffs.",
+  "type": "module",
+  "bin": {
+    "traceforge": "./bin/traceforge.mjs"
+  },
+  "scripts": {
+    "demo": "node ./bin/traceforge.mjs demo",
+    "compile": "node ./bin/traceforge.mjs compile ./demo/trace.json -o ./workflows/export_csv.ts",
+    "run:v1": "node ./bin/traceforge.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v1.html",
+    "run:v2:heal": "node ./bin/traceforge.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v2.html --heal"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

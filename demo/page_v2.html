@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Billing Reports v2 (Redesigned)</title>
+  <style>.btn-v2-action { background: #2563eb; color: #fff; }</style>
+</head>
+<body>
+  <script>console.log("heavy tracking bundle stripped before healing");</script>
+  <nav>
+    <a href="/home">Home</a>
+    <a href="/settings">Settings</a>
+  </nav>
+  <section class="reports-panel-2027">
+    <h1>Reports & Exports</h1>
+    <div class="field-group">
+      <label for="dest-addr">Send report to email</label>
+      <input id="dest-addr" type="email" aria-label="Send report to email" data-testid="delivery-email-field" />
+    </div>
+    <div class="field-group">
+      <label for="fiscal-q">Reporting quarter</label>
+      <select id="fiscal-q" class="quarter-picker-v2" aria-label="Reporting quarter" data-testid="fiscal-quarter-picker">
+        <option value="Q3_2026">Q3 2026</option>
+        <option value="Q4_2026">Q4 2026</option>
+      </select>
+    </div>
+    <footer>
+      <button type="button" class="btn-ghost" data-testid="cancel-btn">Cancel</button>
+      <button type="submit" class="btn-v2-action" aria-label="Download CSV report" data-testid="trigger-csv-download">Download CSV</button>
+    </footer>
+  </section>
+</body>
+</html>
