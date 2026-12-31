@@ -14,8 +14,11 @@ function parseAttrs(attrString) {
 }
 
 export function extractInteractiveElements(html) {
+  // Unwrap declarative shadow DOM templates so their inner controls are scanned
+  const unwrapped = html.replace(/<template\b[^>]*shadowroot(?:mode)?\s*=\s*["']?open["']?[^>]*>([\s\S]*?)<\/template>/gi, '$1');
+
   // Strip scripts, styles, comments, and SVGs to minimize token cost
-  const cleaned = html
+  const cleaned = unwrapped
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<svg[\s\S]*?<\/svg>/gi, '')
@@ -67,6 +70,42 @@ export function extractInteractiveElements(html) {
       ariaLabel: attrs['aria-label'] || '',
       testId: attrs['data-testid'] || '',
       text: innerText.slice(0, 80),
+    });
+  }
+
+  // Surface contenteditable rich-text regions as editable textboxes
+  const ceRe = /<([a-z0-9-]+)\b([^>]*\bcontenteditable(?:\s*=\s*(?:"true"|'true'|""|''|true))?(?=[\s/>])[^>]*)>([\s\S]*?)<\/\1>/gi;
+  while ((m = ceRe.exec(cleaned)) !== null) {
+    const tag = m[1].toLowerCase();
+    if (['input', 'textarea', 'select', 'button', 'a'].includes(tag)) continue;
+    const attrs = parseAttrs(m[2]);
+    if (String(attrs.contenteditable || '').toLowerCase() === 'false') continue;
+    const innerText = m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    elements.push({
+      tag,
+      role: attrs.role || 'textbox',
+      id: attrs.id || '',
+      className: attrs.class || '',
+      type: 'contenteditable',
+      ariaLabel: attrs['aria-label'] || '',
+      testId: attrs['data-testid'] || '',
+      text: innerText.slice(0, 80),
+    });
+  }
+
+  // Surface iframe boundaries so the healer sees embedded-frame contexts
+  const iframeRe = /<iframe\b([^>]*)>/gi;
+  while ((m = iframeRe.exec(cleaned)) !== null) {
+    const attrs = parseAttrs(m[1]);
+    elements.push({
+      tag: 'iframe',
+      role: 'iframe',
+      id: attrs.id || '',
+      className: attrs.class || '',
+      type: 'iframe',
+      ariaLabel: attrs['aria-label'] || attrs.title || '',
+      testId: attrs['data-testid'] || '',
+      text: (attrs.title || attrs.name || attrs.src || '').slice(0, 80),
     });
   }
 

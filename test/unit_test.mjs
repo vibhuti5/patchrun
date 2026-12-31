@@ -130,6 +130,18 @@ await test('matches placeholder-only inputs via getByPlaceholder', () => {
   assert.match(ts, /page\.getByPlaceholder\("Search orders\.\.\."\)\.fill\("shoes"\)/);
 });
 
+await test('extracts contenteditable regions, declarative shadow DOM, and iframe boundaries', () => {
+  const html = `
+    <div contenteditable="true" aria-label="Editor">Hello</div>
+    <my-widget><template shadowrootmode="open"><button data-testid="shadow-btn">Go</button></template></my-widget>
+    <iframe title="Billing Frame" src="/embed"></iframe>
+  `;
+  const els = extractInteractiveElements(html);
+  assert.ok(els.some((e) => e.type === 'contenteditable' && e.role === 'textbox' && e.ariaLabel === 'Editor'));
+  assert.ok(els.some((e) => e.testId === 'shadow-btn' && e.role === 'button'));
+  assert.ok(els.some((e) => e.tag === 'iframe' && e.ariaLabel === 'Billing Frame'));
+});
+
 await test('emits empty diff when code is unchanged (never writes 0-byte patch)', () => {
   assert.equal(buildUnifiedDiff('workflows/test.ts', 'same\nline', 'same\nline'), '');
 });

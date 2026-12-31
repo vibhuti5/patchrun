@@ -92,7 +92,23 @@ export async function runLiveWorkflow({
       continue;
     }
 
-    const liveHtml = await page.content();
+    // Include open shadow DOM markup alongside light DOM when healing
+    const liveHtml = await page.evaluate(() => {
+      function serialize(node) {
+        if (!node || !node.shadowRoot) return '';
+        let extra = '';
+        for (const el of node.shadowRoot.querySelectorAll('*')) {
+          extra += el.outerHTML || '';
+          if (el.shadowRoot) extra += serialize(el);
+        }
+        return extra;
+      }
+      let shadowMarkup = '';
+      for (const el of document.querySelectorAll('*')) {
+        if (el.shadowRoot) shadowMarkup += serialize(el);
+      }
+      return document.documentElement.outerHTML + '\n' + shadowMarkup;
+    });
     const elements = extractInteractiveElements(liveHtml);
     const fix = await healStep(step, elements);
     if (!fix) {
