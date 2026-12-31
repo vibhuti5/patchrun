@@ -60,9 +60,11 @@ export async function recordLiveTrace({ url, goal, outPath, storagePath }) {
         (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'INPUT' ? inputRole : el.tagName === 'SELECT' ? 'combobox' : el.tagName.toLowerCase());
       const text = (el.innerText || el.value || '').trim().slice(0, 60);
 
+      const placeholder = el.getAttribute?.('placeholder');
       // Ranked strictly by real-world stability observed in multi-site benchmark
       if (testId) locs.push({ kind: 'testId', value: testId });
       if (ariaLabel) locs.push({ kind: 'label', value: ariaLabel });
+      if (placeholder && ['INPUT', 'TEXTAREA'].includes(el.tagName)) locs.push({ kind: 'placeholder', value: placeholder });
       if (role && text && ['BUTTON', 'A'].includes(el.tagName)) locs.push({ kind: 'role', value: role, name: text });
       if (el.id && !isUnstableId(el.id)) locs.push({ kind: 'css', value: `#${el.id}` });
 

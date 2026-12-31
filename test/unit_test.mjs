@@ -109,6 +109,27 @@ await test('infers accurate ARIA roles for input types (checkbox, radio, search,
   assert.deepEqual(els.map((e) => e.role), ['checkbox', 'radio', 'searchbox', 'button', 'textbox']);
 });
 
+await test('flags duplicate elements with count=N (ambiguous) when deduping', () => {
+  const html = `<button>Delete</button><button>Delete</button><button>Save</button>`;
+  const els = extractInteractiveElements(html);
+  const compact = compactDomForLlm(els, { dedupe: true });
+  assert.match(compact, /text="Delete" count=2 \(ambiguous\)/);
+  assert.doesNotMatch(compact, /text="Save" count=/);
+});
+
+await test('matches placeholder-only inputs via getByPlaceholder', () => {
+  const html = `<input type="text" placeholder="Search orders..." />`;
+  const els = extractInteractiveElements(html);
+  assert.ok(matchLocator({ kind: 'placeholder', value: 'Search orders...' }, els));
+  const ts = compileToPlaywrightTS({
+    name: 'search_flow',
+    url: 'https://example.com',
+    goal: 'Search',
+    steps: [{ id: 's1', action: 'fill', value: 'shoes', intent: 'Search', locators: [{ kind: 'placeholder', value: 'Search orders...' }] }],
+  });
+  assert.match(ts, /page\.getByPlaceholder\("Search orders\.\.\."\)\.fill\("shoes"\)/);
+});
+
 await test('emits empty diff when code is unchanged (never writes 0-byte patch)', () => {
   assert.equal(buildUnifiedDiff('workflows/test.ts', 'same\nline', 'same\nline'), '');
 });

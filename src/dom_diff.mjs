@@ -81,6 +81,11 @@ export function matchLocator(locator, elements) {
   if (locator.kind === 'label') {
     return elements.find((el) => el.ariaLabel.toLowerCase() === locator.value.toLowerCase()) || null;
   }
+  if (locator.kind === 'placeholder') {
+    return elements.find((el) => el.tag === 'input' && el.text.toLowerCase() === locator.value.toLowerCase()) ||
+      elements.find((el) => el.tag === 'textarea' && el.text.toLowerCase() === locator.value.toLowerCase()) ||
+      null;
+  }
   if (locator.kind === 'role') {
     return (
       elements.find(
@@ -115,21 +120,29 @@ export function isUnstableId(id) {
 }
 
 export function compactDomForLlm(elements, { dedupe = true } = {}) {
-  const seen = new Set();
-  const lines = [];
-  for (let i = 0; i < elements.length; i++) {
-    const el = elements[i];
+  const counts = new Map();
+  const ordered = [];
+  for (const el of elements) {
+    const sig = `${el.tag}|${el.role}|${el.testId}|${el.ariaLabel}|${el.text}`;
     if (dedupe) {
-      const sig = `${el.tag}|${el.role}|${el.testId}|${el.ariaLabel}|${el.text}`;
-      if (seen.has(sig)) continue;
-      seen.add(sig);
+      if (counts.has(sig)) {
+        counts.set(sig, counts.get(sig) + 1);
+        continue;
+      }
+      counts.set(sig, 1);
     }
-    const parts = [`[${lines.length}] <${el.tag}>`, `role=${el.role}`];
-    if (el.testId) parts.push(`data-testid="${el.testId}"`);
-    if (el.ariaLabel) parts.push(`aria-label="${el.ariaLabel}"`);
-    if (el.id && !isUnstableId(el.id)) parts.push(`id="${el.id}"`);
-    if (el.text) parts.push(`text="${el.text}"`);
-    lines.push(parts.join(' '));
+    ordered.push({ el, sig });
   }
-  return lines.join('\n');
+  return ordered
+    .map(({ el, sig }, idx) => {
+      const parts = [`[${idx}] <${el.tag}>`, `role=${el.role}`];
+      if (el.testId) parts.push(`data-testid="${el.testId}"`);
+      if (el.ariaLabel) parts.push(`aria-label="${el.ariaLabel}"`);
+      if (el.id && !isUnstableId(el.id)) parts.push(`id="${el.id}"`);
+      if (el.text) parts.push(`text="${el.text}"`);
+      const n = counts.get(sig) || 1;
+      if (dedupe && n > 1) parts.push(`count=${n} (ambiguous)`);
+      return parts.join(' ');
+    })
+    .join('\n');
 }

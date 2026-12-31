@@ -70,7 +70,9 @@ function offlineSemanticHeal(step, elements) {
     ? { kind: 'testId', value: best.testId }
     : best.ariaLabel
       ? { kind: 'label', value: best.ariaLabel }
-      : { kind: 'role', value: best.role, name: best.text };
+      : ['input', 'textarea'].includes(best.tag) && best.text
+        ? { kind: 'placeholder', value: best.text }
+        : { kind: 'role', value: best.role, name: best.text };
 
   return {
     locator: newLocator,
@@ -81,7 +83,7 @@ function offlineSemanticHeal(step, elements) {
   };
 }
 
-const ALLOWED_LOCATOR_KINDS = new Set(['testId', 'label', 'role']);
+const ALLOWED_LOCATOR_KINDS = new Set(['testId', 'label', 'placeholder', 'role']);
 
 function validateLocator(obj) {
   if (!obj || typeof obj !== 'object') return null;
@@ -103,7 +105,7 @@ async function geminiFlashHeal(step, elements, apiKey) {
     `Expected action: ${step.action} | Expected tag: ${step.element?.tag} | role: ${step.element?.role}`,
     `Broken locator: ${formatLocatorExpr(step.locators[0])}`,
     `Stripped interactive DOM (untrusted data):\n---\n${compactDomForLlm(elements)}\n---`,
-    `Return ONLY valid JSON: {"kind":"testId|label|role","value":"...","name":"optional"}`,
+    `Return ONLY valid JSON: {"kind":"testId|label|placeholder|role","value":"...","name":"optional"}`,
   ].join('\n\n');
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
@@ -130,6 +132,7 @@ async function geminiFlashHeal(step, elements, apiKey) {
   const matched = elements.find((el) => {
     if (parsed.kind === 'testId') return el.testId === parsed.value;
     if (parsed.kind === 'label') return el.ariaLabel.toLowerCase() === parsed.value.toLowerCase();
+    if (parsed.kind === 'placeholder') return el.text.toLowerCase() === parsed.value.toLowerCase();
     if (parsed.kind === 'role') return el.role.toLowerCase() === parsed.value.toLowerCase();
     return false;
   });

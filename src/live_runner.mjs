@@ -23,6 +23,7 @@ async function loadPlaywright() {
 function resolvePwLocator(page, loc) {
   if (loc.kind === 'testId') return page.getByTestId(loc.value);
   if (loc.kind === 'label') return page.getByLabel(loc.value);
+  if (loc.kind === 'placeholder') return page.getByPlaceholder(loc.value);
   if (loc.kind === 'role') return page.getByRole(loc.value, loc.name ? { name: loc.name } : undefined);
   return page.locator(loc.value);
 }

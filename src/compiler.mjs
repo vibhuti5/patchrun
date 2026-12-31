@@ -5,6 +5,7 @@
 export function formatLocatorExpr(loc) {
   if (loc.kind === 'testId') return `page.getByTestId(${JSON.stringify(loc.value)})`;
   if (loc.kind === 'label') return `page.getByLabel(${JSON.stringify(loc.value)})`;
+  if (loc.kind === 'placeholder') return `page.getByPlaceholder(${JSON.stringify(loc.value)})`;
   if (loc.kind === 'role') {
     const opts = loc.name ? `, { name: ${JSON.stringify(loc.name)} }` : '';
     return `page.getByRole(${JSON.stringify(loc.value)}${opts})`;
