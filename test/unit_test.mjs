@@ -97,6 +97,18 @@ await test('emits contiguous non-overlapping unified diff', () => {
   assert.equal((diff.match(/@@ /g) || []).length, 1); // merged into 1 contiguous hunk
 });
 
+await test('infers accurate ARIA roles for input types (checkbox, radio, search, submit)', () => {
+  const html = `
+    <input type="checkbox" class="toggle" />
+    <input type="radio" name="opt" />
+    <input type="search" placeholder="Search" />
+    <input type="submit" value="Go" />
+    <input type="text" placeholder="Name" />
+  `;
+  const els = extractInteractiveElements(html);
+  assert.deepEqual(els.map((e) => e.role), ['checkbox', 'radio', 'searchbox', 'button', 'textbox']);
+});
+
 await test('emits empty diff when code is unchanged (never writes 0-byte patch)', () => {
   assert.equal(buildUnifiedDiff('workflows/test.ts', 'same\nline', 'same\nline'), '');
 });

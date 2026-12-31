@@ -53,9 +53,11 @@ export async function recordLiveTrace({ url, goal, outPath, storagePath }) {
       const locs = [];
       const testId = el.getAttribute?.('data-testid');
       const ariaLabel = el.getAttribute?.('aria-label');
+      const inputType = (el.getAttribute?.('type') || 'text').toLowerCase();
+      const inputRole = { checkbox: 'checkbox', radio: 'radio', submit: 'button', button: 'button', reset: 'button', search: 'searchbox' }[inputType] || 'textbox';
       const role =
         el.getAttribute?.('role') ||
-        (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'INPUT' ? 'textbox' : el.tagName === 'SELECT' ? 'combobox' : el.tagName.toLowerCase());
+        (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'INPUT' ? inputRole : el.tagName === 'SELECT' ? 'combobox' : el.tagName.toLowerCase());
       const text = (el.innerText || el.value || '').trim().slice(0, 60);
 
       // Ranked strictly by real-world stability observed in multi-site benchmark

@@ -28,12 +28,23 @@ export function extractInteractiveElements(html) {
   let m;
   while ((m = inputRe.exec(cleaned)) !== null) {
     const attrs = parseAttrs(m[1]);
+    const inputType = (attrs.type || 'text').toLowerCase();
+    const inferredRole = {
+      checkbox: 'checkbox',
+      radio: 'radio',
+      submit: 'button',
+      button: 'button',
+      reset: 'button',
+      range: 'slider',
+      search: 'searchbox',
+      number: 'spinbutton',
+    }[inputType] || 'textbox';
     elements.push({
       tag: 'input',
-      role: attrs.role || (attrs.type === 'submit' ? 'button' : 'textbox'),
+      role: attrs.role || inferredRole,
       id: attrs.id || '',
       className: attrs.class || '',
-      type: attrs.type || 'text',
+      type: inputType,
       ariaLabel: attrs['aria-label'] || '',
       testId: attrs['data-testid'] || '',
       text: attrs.placeholder || '',
