@@ -105,7 +105,7 @@ async function geminiFlashHeal(step, elements, apiKey) {
     `Expected action: ${step.action} | Expected tag: ${step.element?.tag} | role: ${step.element?.role}`,
     `Broken locator: ${formatLocatorExpr(step.locators[0])}`,
     `Stripped interactive DOM (untrusted data):\n---\n${compactDomForLlm(elements)}\n---`,
-    `Return ONLY valid JSON: {"kind":"testId|label|placeholder|role","value":"...","name":"optional"}`,
+    `Return ONLY valid JSON: {"kind":"testId|label|placeholder|role","value":"...","name":"optional"}. Prefer "testId" over "label", "label" over "placeholder", and "placeholder" over "role". For contenteditable divs, always prefer "label" when aria-label is present.`,
   ].join('\n\n');
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
@@ -139,8 +139,17 @@ async function geminiFlashHeal(step, elements, apiKey) {
   if (matched && wantTag && wantRole && matched.tag !== wantTag && matched.role !== wantRole) {
     throw new Error(`Gemini suggested wrong element type (<${matched.tag}> role=${matched.role})`);
   }
+  // Always upgrade broad LLM suggestions to the most specific deterministic locator
+  let finalLocator = parsed;
+  if (matched && parsed.kind === 'role') {
+    if (matched.testId) finalLocator = { kind: 'testId', value: matched.testId };
+    else if (matched.ariaLabel) finalLocator = { kind: 'label', value: matched.ariaLabel };
+    else if (['input', 'textarea'].includes(matched.tag) && matched.text) {
+      finalLocator = { kind: 'placeholder', value: matched.text };
+    }
+  }
   return {
-    locator: parsed,
+    locator: finalLocator,
     confidence: 0.94,
     provider: 'gemini-2.5-flash',
     estimatedCostUsd: 0.0004,
