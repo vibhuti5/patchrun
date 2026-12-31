@@ -10,7 +10,7 @@ async function test(name, fn) {
   passed++;
 }
 
-console.log('=== TraceForge Unit Tests ===');
+console.log('=== PatchRun Unit Tests ===');
 
 await test('strips script, style, svg, and comments', () => {
   const html = `

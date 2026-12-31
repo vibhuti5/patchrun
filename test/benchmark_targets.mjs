@@ -1,5 +1,5 @@
 /**
- * Read-only real-world DOM benchmark for TraceForge on user-specified targets.
+ * Read-only real-world DOM benchmark for PatchRun on user-specified targets.
  * No logins, no mutations, no anti-bot bypass.
  */
 

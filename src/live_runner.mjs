@@ -1,5 +1,5 @@
 /**
- * Real Playwright live runner for `traceforge run <workflow.ts> --trace <trace.json> --live [--url <override>] [--storage <auth.json>] [--heal]`.
+ * Real Playwright live runner for `patchrun run <workflow.ts> --trace <trace.json> --live [--url <override>] [--storage <auth.json>] [--heal]`.
  * Executes compiled semantic locators in real Chromium, strips live rendered DOM on failure,
  * heals broken selectors, re-verifies in-browser, and emits a git-apply unified diff.
  */

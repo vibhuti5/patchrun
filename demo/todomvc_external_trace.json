@@ -7,7 +7,7 @@
     {
       "id": "step_1",
       "action": "fill",
-      "value": "Ship TraceForge Show HN",
+      "value": "Ship PatchRun Show HN",
       "idempotent": false,
       "intent": "Add first task",
       "locators": [

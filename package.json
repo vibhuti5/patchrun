@@ -7,7 +7,7 @@
     "access": "public"
   },
   "bin": {
-    "traceforge": "./bin/traceforge.mjs"
+    "patchrun": "./bin/patchrun.mjs"
   },
   "files": [
     "bin/",
@@ -31,10 +31,10 @@
   },
   "scripts": {
     "test": "node ./test/unit_test.mjs",
-    "demo": "node ./bin/traceforge.mjs demo",
-    "compile": "node ./bin/traceforge.mjs compile ./demo/trace.json -o ./workflows/export_csv.ts",
-    "run:v1": "node ./bin/traceforge.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v1.html",
-    "run:v2:heal": "node ./bin/traceforge.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v2.html --heal",
+    "demo": "node ./bin/patchrun.mjs demo",
+    "compile": "node ./bin/patchrun.mjs compile ./demo/trace.json -o ./workflows/export_csv.ts",
+    "run:v1": "node ./bin/patchrun.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v1.html",
+    "run:v2:heal": "node ./bin/patchrun.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v2.html --heal",
     "test:live": "node ./test/live_chromium_test.mjs",
     "bench": "node ./test/benchmark_suite.mjs"
   },

@@ -90,7 +90,7 @@ async function main() {
     const v1 = path.join(ROOT, 'demo', 'page_v1.html');
     const v2 = path.join(ROOT, 'demo', 'page_v2.html');
 
-    console.log('=== TraceForge End-to-End Test ===');
+    console.log('=== PatchRun End-to-End Test ===');
     cmdCompile(tracePath, outPath);
     console.log('\n--- Phase 1: Run against Page v1 (happy path) ---');
     await cmdRun(tracePath, outPath, v1, false);
@@ -149,7 +149,7 @@ async function main() {
     const storIdx = args.indexOf('--storage');
     const storagePath = storIdx >= 0 ? path.resolve(args[storIdx + 1]) : undefined;
     if (!url) {
-      console.error('Usage: traceforge record <url> "<goal>" [-o trace.json] [--storage auth.json]');
+      console.error('Usage: patchrun record <url> "<goal>" [-o trace.json] [--storage auth.json]');
       process.exitCode = 1;
       return;
     }
@@ -164,10 +164,10 @@ async function main() {
 
   console.error(
     'Usage:\n' +
-    '  traceforge demo\n' +
-    '  traceforge record <url> "<goal>" [-o trace.json] [--storage auth.json]\n' +
-    '  traceforge compile <trace.json> -o <out.ts>\n' +
-    '  traceforge run <workflow.ts> [--trace <trace.json>] [--fixture <page.html> | --live [--url <url>] [--storage auth.json] [--headed]] [--heal]'
+    '  patchrun demo\n' +
+    '  patchrun record <url> "<goal>" [-o trace.json] [--storage auth.json]\n' +
+    '  patchrun compile <trace.json> -o <out.ts>\n' +
+    '  patchrun run <workflow.ts> [--trace <trace.json>] [--fixture <page.html> | --live [--url <url>] [--storage auth.json] [--headed]] [--heal]'
   );
   process.exitCode = 1;
 }

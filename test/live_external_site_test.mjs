@@ -1,5 +1,5 @@
 /**
- * Live external website verification for TraceForge.
+ * Live external website verification for PatchRun.
  * Targets Playwright's official public demo app: https://demo.playwright.dev/todomvc/
  * (No login, no personal account, zero side effects.)
  */
@@ -17,7 +17,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
 
-  console.log(`=== TraceForge Live External Site Test ===`);
+  console.log(`=== PatchRun Live External Site Test ===`);
   console.log(`[goto] ${TARGET_URL}`);
   await page.goto(TARGET_URL, { waitUntil: 'networkidle', timeout: 20000 });
 
@@ -28,7 +28,7 @@ async function main() {
 
   // Perform real user actions on the external site
   const input = page.getByPlaceholder('What needs to be done?');
-  await input.fill('Ship TraceForge Show HN');
+  await input.fill('Ship PatchRun Show HN');
   await input.press('Enter');
   await input.fill('Record 45s demo video');
   await input.press('Enter');
@@ -53,7 +53,7 @@ async function main() {
       {
         id: 'step_1',
         action: 'fill',
-        value: 'Ship TraceForge Show HN',
+        value: 'Ship PatchRun Show HN',
         idempotent: false,
         intent: 'Add first task',
         locators: [

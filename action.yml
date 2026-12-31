@@ -1,4 +1,4 @@
-name: "TraceForge Self-Healing Playwright"
+name: "PatchRun Self-Healing Playwright"
 description: "Runs compiled Playwright workflows at $0 LLM cost and emits verified git-apply selector patches when UIs change."
 author: "vibhuti5"
 branding:
@@ -33,7 +33,7 @@ runs:
       with:
         node-version: "20"
 
-    - name: Run TraceForge
+    - name: Run PatchRun
       shell: bash
       run: |
         ARGS=("${{ inputs.workflow }}" --trace "${{ inputs.trace }}" --live)

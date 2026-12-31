@@ -1,5 +1,5 @@
 /**
- * Compiles a neutral TraceForge trace.json into clean, typed TypeScript/Playwright code.
+ * Compiles a neutral PatchRun trace.json into clean, typed TypeScript/Playwright code.
  */
 
 export function formatLocatorExpr(loc) {
@@ -18,7 +18,7 @@ export function compileToPlaywrightTS(trace) {
     `import { type Page, expect } from '@playwright/test';`,
     ``,
     `/**`,
-    ` * Compiled by TraceForge v0.1 — 100% deterministic happy path ($0 LLM cost).`,
+    ` * Compiled by PatchRun v0.3 — 100% deterministic happy path ($0 LLM cost).`,
     ` * Goal: ${trace.goal}`,
     ` * Source URL: ${trace.url}`,
     ` */`,

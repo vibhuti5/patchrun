@@ -1,5 +1,5 @@
 /**
- * Live Playwright recorder for `traceforge record <url> "<goal>"`.
+ * Live Playwright recorder for `patchrun record <url> "<goal>"`.
  * Ranks locators for real-world stability:
  *   data-testid > aria-label > role+name > stable #id (filters React/Radix/hash auto-IDs)
  */

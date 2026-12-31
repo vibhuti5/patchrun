@@ -1,5 +1,5 @@
 /**
- * Real live Chromium end-to-end verification for TraceForge.
+ * Real live Chromium end-to-end verification for PatchRun.
  * Proves:
  *   1. Compiled selectors execute inside real Playwright Chromium on page_v1.html ($0 LLM cost)
  *   2. Mutated page_v2.html genuinely breaks the old locators in real Chromium
@@ -44,7 +44,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
 
-  console.log('=== TraceForge LIVE Chromium Test ===');
+  console.log('=== PatchRun LIVE Chromium Test ===');
 
   // Phase 1: v1 happy path in real Chromium
   console.log('\n--- Phase 1: Real Chromium on page_v1.html ---');

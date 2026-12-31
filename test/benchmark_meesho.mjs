@@ -1,5 +1,5 @@
 /**
- * Read-only real-world heavy-DOM benchmark for TraceForge on https://www.meesho.com
+ * Read-only real-world heavy-DOM benchmark for PatchRun on https://www.meesho.com
  * - No login, no purchases, no anti-bot bypass.
  * - Measures raw HTML size, stripped interactive element count, extraction latency,
  *   token reduction estimate, and whether bot protection blocks headless Chromium.
@@ -57,7 +57,7 @@ async function main() {
     roleCounts[el.role] = (roleCounts[el.role] || 0) + 1;
   }
 
-  console.log('=== TraceForge Heavy-DOM Benchmark: www.meesho.com ===');
+  console.log('=== PatchRun Heavy-DOM Benchmark: www.meesho.com ===');
   console.log(`HTTP Status:      ${status ?? 'N/A'}`);
   console.log(`Page Title:       ${title || '(empty)'}`);
   console.log(`Load Time:        ${loadMs} ms`);

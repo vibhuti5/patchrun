@@ -1,5 +1,5 @@
 /**
- * Read-only 6-site diverse live DOM benchmark suite for TraceForge v0.2+.
+ * Read-only 6-site diverse live DOM benchmark suite for PatchRun.
  * Measures: HTTP status, bot-block rate, raw HTML tokens, compact tokens,
  * token reduction %, extraction latency, deduped count, and unstable React/Radix IDs caught.
  */
