@@ -27,7 +27,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/vibhuti5/traceforge.git"
+    "url": "https://github.com/vibhuti5/patch-run.git"
   },
   "scripts": {
     "test": "node ./test/unit_test.mjs",
