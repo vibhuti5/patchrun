@@ -124,6 +124,18 @@ async function geminiFlashHeal(step, elements, apiKey) {
   const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
   const parsed = validateLocator(JSON.parse(raw));
   if (!parsed) throw new Error('Gemini returned invalid locator schema');
+  // Enforce strict tag/role guard on LLM suggestions (same rule as offline matcher)
+  const wantTag = step.element?.tag;
+  const wantRole = step.element?.role;
+  const matched = elements.find((el) => {
+    if (parsed.kind === 'testId') return el.testId === parsed.value;
+    if (parsed.kind === 'label') return el.ariaLabel.toLowerCase() === parsed.value.toLowerCase();
+    if (parsed.kind === 'role') return el.role.toLowerCase() === parsed.value.toLowerCase();
+    return false;
+  });
+  if (matched && wantTag && wantRole && matched.tag !== wantTag && matched.role !== wantRole) {
+    throw new Error(`Gemini suggested wrong element type (<${matched.tag}> role=${matched.role})`);
+  }
   return {
     locator: parsed,
     confidence: 0.94,
