@@ -19,7 +19,11 @@ async function loadPlaywright() {
 
 export async function recordLiveTrace({ url, goal, outPath, storagePath }) {
   const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch({ headless: false });
+  const launchOpts = { headless: false };
+  if (process.env.PATCHRUN_CHROMIUM) {
+    launchOpts.executablePath = process.env.PATCHRUN_CHROMIUM;
+  }
+  const browser = await chromium.launch(launchOpts);
   const ctxOpts = storagePath && fs.existsSync(storagePath) ? { storageState: storagePath } : {};
   const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();

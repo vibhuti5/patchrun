@@ -97,4 +97,8 @@ await test('emits contiguous non-overlapping unified diff', () => {
   assert.equal((diff.match(/@@ /g) || []).length, 1); // merged into 1 contiguous hunk
 });
 
+await test('emits empty diff when code is unchanged (never writes 0-byte patch)', () => {
+  assert.equal(buildUnifiedDiff('workflows/test.ts', 'same\nline', 'same\nline'), '');
+});
+
 console.log(`\nAll ${passed} unit tests PASSED.`);

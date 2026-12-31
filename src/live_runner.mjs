@@ -50,7 +50,11 @@ export async function runLiveWorkflow({
   const originalCode = fs.readFileSync(workflowPath, 'utf-8');
   const targetUrl = urlOverride || trace.url;
 
-  const browser = await chromium.launch({ headless });
+  const launchOpts = { headless };
+  if (process.env.PATCHRUN_CHROMIUM) {
+    launchOpts.executablePath = process.env.PATCHRUN_CHROMIUM;
+  }
+  const browser = await chromium.launch(launchOpts);
   const ctxOpts = {};
   if (storagePath && fs.existsSync(storagePath)) {
     ctxOpts.storageState = storagePath;
@@ -106,11 +110,23 @@ export async function runLiveWorkflow({
 
     const oldExpr = formatLocatorExpr(primary);
     const newExpr = formatLocatorExpr(fix.locator);
-    updatedCode = updatedCode.replaceAll(oldExpr, newExpr);
     totalCost += fix.estimatedCostUsd;
+    const matchCount = updatedCode.split(oldExpr).length - 1;
+    if (matchCount === 0) {
+      console.log(`  UNHEALED [${step.id}] Repaired locator ${newExpr} verified live, but "${oldExpr}" was not found in ${path.basename(workflowPath)} (trace/workflow mismatch).`);
+      failedCount++;
+      continue;
+    }
+    const nextCode = updatedCode.replaceAll(oldExpr, newExpr);
+    if (nextCode === updatedCode) {
+      console.log(`  UNHEALED [${step.id}] Replacing "${oldExpr}" produced no change in ${path.basename(workflowPath)}.`);
+      failedCount++;
+      continue;
+    }
+    updatedCode = nextCode;
     healedCount++;
-    console.log(`  HEAL  [${step.id}] ${oldExpr}  -->  ${newExpr}  (provider=${fix.provider}, est=$${fix.estimatedCostUsd.toFixed(4)})`);
-    console.log(`  PASS  [${step.id}] Verified in live Chromium.`);
+    console.log(`  HEAL  [${step.id}] ${oldExpr}  -->  ${newExpr}  (${matchCount} replacement(s), provider=${fix.provider}, est=$${fix.estimatedCostUsd.toFixed(4)})`);
+    console.log(`  PASS  [${step.id}] Verified in live Chromium and patched workflow diff.`);
   }
 
   await browser.close();
@@ -118,13 +134,17 @@ export async function runLiveWorkflow({
   console.log(`\n[summary] Healed=${healedCount} | Failed=${failedCount} | Total LLM Cost=$${totalCost.toFixed(4)}`);
 
   if (healedCount > 0) {
-    const patchPath = path.join(rootDir, 'patches', `${trace.name}.patch`);
-    fs.mkdirSync(path.dirname(patchPath), { recursive: true });
     const relWorkflow = path.relative(rootDir, workflowPath).replace(/\\/g, '/');
     const diff = buildUnifiedDiff(relWorkflow, originalCode, updatedCode);
-    fs.writeFileSync(patchPath, diff, 'utf-8');
-    console.log(`[patch] Wrote reviewable git diff to ${path.relative(rootDir, patchPath)}`);
-    console.log(`\n${diff}`);
+    if (!diff.trim()) {
+      console.log('[patch] Skipped writing empty patch (no diff produced).');
+    } else {
+      const patchPath = path.join(rootDir, 'patches', `${trace.name}.patch`);
+      fs.mkdirSync(path.dirname(patchPath), { recursive: true });
+      fs.writeFileSync(patchPath, diff, 'utf-8');
+      console.log(`[patch] Wrote reviewable git diff to ${path.relative(rootDir, patchPath)}`);
+      console.log(`\n${diff}`);
+    }
   }
 
   return failedCount === 0 ? 0 : 1;

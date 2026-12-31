@@ -17,6 +17,8 @@ npm run demo
 
 ## Commands
 
+> **Note:** `demo` runs with zero dependencies. For `record` and `run --live`, install Playwright first (`npm install -D playwright && npx playwright install chromium`). You can also point to an existing Chromium binary via `PATCHRUN_CHROMIUM=/path/to/chromium`.
+
 ```bash
 # 1. Record a real browser workflow (requires Playwright)
 npm install -D playwright && npx playwright install chromium

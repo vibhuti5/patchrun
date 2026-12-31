@@ -58,23 +58,39 @@ async function cmdRun(tracePath, workflowPath, fixturePath, shouldHeal) {
 
     const oldExpr = formatLocatorExpr(primary);
     const newExpr = formatLocatorExpr(fix.locator);
-    updatedCode = updatedCode.replaceAll(oldExpr, newExpr);
     totalCost += fix.estimatedCostUsd;
+    const matchCount = updatedCode.split(oldExpr).length - 1;
+    if (matchCount === 0) {
+      console.log(`  UNHEALED [${step.id}] Repaired locator ${newExpr} matched DOM, but "${oldExpr}" was not found in ${path.basename(workflowPath)} (trace/workflow mismatch).`);
+      failedCount++;
+      continue;
+    }
+    const nextCode = updatedCode.replaceAll(oldExpr, newExpr);
+    if (nextCode === updatedCode) {
+      console.log(`  UNHEALED [${step.id}] Replacing "${oldExpr}" produced no change in ${path.basename(workflowPath)}.`);
+      failedCount++;
+      continue;
+    }
+    updatedCode = nextCode;
     healedCount++;
-    console.log(`  HEAL  [${step.id}] ${oldExpr}  -->  ${newExpr}  (provider=${fix.provider}, est=$${fix.estimatedCostUsd.toFixed(4)})`);
+    console.log(`  HEAL  [${step.id}] ${oldExpr}  -->  ${newExpr}  (${matchCount} replacement(s), provider=${fix.provider}, est=$${fix.estimatedCostUsd.toFixed(4)})`);
     console.log(`  PASS  [${step.id}] Verified repaired locator matches live DOM.`);
   }
 
   console.log(`\n[summary] Healed=${healedCount} | Failed=${failedCount} | Total LLM Cost=$${totalCost.toFixed(4)}`);
 
   if (healedCount > 0) {
-    const patchPath = path.join(ROOT, 'patches', `${trace.name}.patch`);
-    ensureDir(patchPath);
     const relWorkflow = path.relative(ROOT, workflowPath).replace(/\\/g, '/');
     const diff = buildUnifiedDiff(relWorkflow, originalCode, updatedCode);
-    fs.writeFileSync(patchPath, diff, 'utf-8');
-    console.log(`[patch] Wrote reviewable git diff to ${path.relative(ROOT, patchPath)}`);
-    console.log(`\n${diff}`);
+    if (!diff.trim()) {
+      console.log('[patch] Skipped writing empty patch (no diff produced).');
+    } else {
+      const patchPath = path.join(ROOT, 'patches', `${trace.name}.patch`);
+      ensureDir(patchPath);
+      fs.writeFileSync(patchPath, diff, 'utf-8');
+      console.log(`[patch] Wrote reviewable git diff to ${path.relative(ROOT, patchPath)}`);
+      console.log(`\n${diff}`);
+    }
   }
 
   return failedCount === 0 ? 0 : 1;
