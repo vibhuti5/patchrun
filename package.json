@@ -1,5 +1,5 @@
 {
-  "name": "@vibhuti5/traceforge",
+  "name": "@patchrun/cli",
   "version": "0.3.0",
   "description": "Compile browser agent runs into deterministic $0-cost Playwright TypeScript with self-healing git-apply PR diffs.",
   "type": "module",

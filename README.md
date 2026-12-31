@@ -5,7 +5,7 @@ Compile browser agent runs into clean, typed, **\$0-cost Playwright TypeScript**
 ## Quickstart (Zero Dependencies)
 
 ```bash
-npx @vibhuti5/traceforge demo
+npx @patchrun/cli demo
 ```
 
 Or locally from this repo:
@@ -55,8 +55,8 @@ Additional checks: `unintellect.com` (**-99.2%**), `sarvam.ai` (**-98.7%**), `me
 - `src/healer.mjs` — Cached Gemini 2.5 Flash healer + offline fallback + contiguous `git apply` unified diff generator
 - `test/` — Live Chromium verification & real-world DOM benchmark suite
 
-## Install / Publish (`@vibhuti5/traceforge`)
-Unscoped `traceforge` is already taken on npm (`0.3.1`), so this package publishes under **`@vibhuti5/traceforge`**.
+## Install / Publish (`@patchrun/cli`)
+Unscoped `traceforge` is already taken on npm (`0.3.1`), so this package publishes under **`@patchrun/cli`**.
 
 ```bash
 npm login

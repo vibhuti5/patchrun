@@ -40,4 +40,4 @@ runs:
         if [ -n "${{ inputs.url }}" ]; then ARGS+=(--url "${{ inputs.url }}"); fi
         if [ -n "${{ inputs.storage }}" ]; then ARGS+=(--storage "${{ inputs.storage }}"); fi
         if [ "${{ inputs.heal }}" = "true" ]; then ARGS+=(--heal); fi
-        npx @vibhuti5/traceforge run "${ARGS[@]}"
+        npx @patchrun/cli run "${ARGS[@]}"
