@@ -1,6 +1,6 @@
 {
   "name": "patchrun",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Compile browser agent runs into deterministic $0-cost Playwright TypeScript with self-healing git-apply PR diffs.",
   "type": "module",
   "publishConfig": {
@@ -27,7 +27,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/vibhuti5/patchrun.git"
+    "url": "git+https://github.com/vibhuti5/patchrun.git"
   },
   "scripts": {
     "test": "node ./test/unit_test.mjs",

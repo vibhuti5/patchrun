@@ -35,9 +35,15 @@ runs:
 
     - name: Run PatchRun
       shell: bash
+      env:
+        INPUT_WORKFLOW: ${{ inputs.workflow }}
+        INPUT_TRACE: ${{ inputs.trace }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_STORAGE: ${{ inputs.storage }}
+        INPUT_HEAL: ${{ inputs.heal }}
       run: |
-        ARGS=("${{ inputs.workflow }}" --trace "${{ inputs.trace }}" --live)
-        if [ -n "${{ inputs.url }}" ]; then ARGS+=(--url "${{ inputs.url }}"); fi
-        if [ -n "${{ inputs.storage }}" ]; then ARGS+=(--storage "${{ inputs.storage }}"); fi
-        if [ "${{ inputs.heal }}" = "true" ]; then ARGS+=(--heal); fi
+        ARGS=("$INPUT_WORKFLOW" --trace "$INPUT_TRACE" --live)
+        if [ -n "$INPUT_URL" ]; then ARGS+=(--url "$INPUT_URL"); fi
+        if [ -n "$INPUT_STORAGE" ]; then ARGS+=(--storage "$INPUT_STORAGE"); fi
+        if [ "$INPUT_HEAL" = "true" ]; then ARGS+=(--heal); fi
         npx patchrun run "${ARGS[@]}"
