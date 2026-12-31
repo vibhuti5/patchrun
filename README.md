@@ -35,6 +35,8 @@ git apply ./patches/export_csv.patch
 
 ## Live Real-World DOM Benchmarks (Playwright Chromium 161)
 
+Full end-to-end mutation & healing report (including **9/9 exact heals on GitHub, Stripe, and Vercel**, **97.9% aggregate token savings**, and honest competitor comparison) → **[BENCHMARK.md](./BENCHMARK.md)**.
+
 | Site | Raw HTML | Raw Est. Tokens | Deduped Els | Compact Tokens | Token Savings | Latency | `testId` / `aria` |
 | :--- | ---: | ---: | :---: | ---: | ---: | ---: | :---: |
 | `vercel.com` | 632.6 KB | 161,944 | 117 / 186 | **1,257** | **99.2%** | 3.70 ms | 2 / 10 |
