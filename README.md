@@ -1,11 +1,11 @@
-# PatchRun (`@patchrun/cli`)
+# PatchRun (`patchrun`)
 
 Compile browser agent runs into clean, typed, **\$0-cost Playwright TypeScript** committed to Git. When a UI changes, PatchRun strips the DOM, heals only the broken selector via a cached Flash LLM (or offline semantic matcher), verifies the fix in real Chromium, and outputs a **`git apply`-ready patch**.
 
 ## Quickstart (Zero Dependencies)
 
 ```bash
-npx @patchrun/cli demo
+npx patchrun demo
 ```
 
 Or locally from this repo:
@@ -47,10 +47,10 @@ Full end-to-end mutation & healing report (**9/9 exact heals on GitHub, Stripe, 
 - `action.yml` — Composite GitHub Action wrapper
 - `test/` — Unit tests, live Chromium verification & real-world DOM benchmark suite
 
-## Install / Publish (`@patchrun/cli`)
+## Install / Publish (`patchrun`)
 ```bash
 npm login
-npm publish --access public
+npm publish
 ```
 
 ## License
