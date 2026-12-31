@@ -1,6 +1,7 @@
 /**
  * Live Playwright recorder for `traceforge record <url> "<goal>"`.
- * Uses `playwright` when installed; falls back with clear setup instructions otherwise.
+ * Ranks locators for real-world stability:
+ *   data-testid > aria-label > role+name > stable #id (filters React/Radix/hash auto-IDs)
  */
 
 import fs from 'node:fs';
@@ -16,10 +17,11 @@ async function loadPlaywright() {
   }
 }
 
-export async function recordLiveTrace({ url, goal, outPath }) {
+export async function recordLiveTrace({ url, goal, outPath, storagePath }) {
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch({ headless: false });
-  const context = await browser.newContext();
+  const ctxOpts = storagePath && fs.existsSync(storagePath) ? { storageState: storagePath } : {};
+  const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();
 
   const steps = [];
@@ -38,19 +40,35 @@ export async function recordLiveTrace({ url, goal, outPath }) {
   });
 
   await page.addInitScript(() => {
+    function isUnstableId(id) {
+      if (!id) return false;
+      return /^([_:]r[a-z0-9]+[_-]|radix-|headlessui-)/i.test(id) || /[a-f0-9]{12,}/i.test(id);
+    }
+
     function buildLocators(el) {
       const locs = [];
       const testId = el.getAttribute?.('data-testid');
       const ariaLabel = el.getAttribute?.('aria-label');
-      const role = el.getAttribute?.('role') || (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'INPUT' ? 'textbox' : el.tagName === 'SELECT' ? 'combobox' : el.tagName.toLowerCase());
+      const role =
+        el.getAttribute?.('role') ||
+        (el.tagName === 'BUTTON' ? 'button' : el.tagName === 'INPUT' ? 'textbox' : el.tagName === 'SELECT' ? 'combobox' : el.tagName.toLowerCase());
       const text = (el.innerText || el.value || '').trim().slice(0, 60);
+
+      // Ranked strictly by real-world stability observed in multi-site benchmark
       if (testId) locs.push({ kind: 'testId', value: testId });
       if (ariaLabel) locs.push({ kind: 'label', value: ariaLabel });
-      if (role && text && el.tagName === 'BUTTON') locs.push({ kind: 'role', value: role, name: text });
-      if (el.id) locs.push({ kind: 'css', value: `#${el.id}` });
+      if (role && text && ['BUTTON', 'A'].includes(el.tagName)) locs.push({ kind: 'role', value: role, name: text });
+      if (el.id && !isUnstableId(el.id)) locs.push({ kind: 'css', value: `#${el.id}` });
+
       return {
         locs,
-        meta: { tag: el.tagName.toLowerCase(), role, text, ariaLabel: ariaLabel || '', testId: testId || '' },
+        meta: {
+          tag: el.tagName.toLowerCase(),
+          role,
+          text,
+          ariaLabel: ariaLabel || '',
+          testId: testId || '',
+        },
       };
     }
 

@@ -1,0 +1,43 @@
+name: "TraceForge Self-Healing Playwright"
+description: "Runs compiled Playwright workflows at $0 LLM cost and emits verified git-apply selector patches when UIs change."
+author: "vibhuti5"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  workflow:
+    description: "Path to the compiled Playwright TypeScript workflow"
+    required: true
+  trace:
+    description: "Path to the recorded trace.json"
+    required: true
+  url:
+    description: "Optional target URL override (e.g. staging preview URL)"
+    required: false
+    default: ""
+  storage:
+    description: "Optional Playwright storageState JSON path for authenticated apps"
+    required: false
+    default: ""
+  heal:
+    description: "Enable self-healing selector repair + patch output"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - name: Run TraceForge
+      shell: bash
+      run: |
+        ARGS=("${{ inputs.workflow }}" --trace "${{ inputs.trace }}" --live)
+        if [ -n "${{ inputs.url }}" ]; then ARGS+=(--url "${{ inputs.url }}"); fi
+        if [ -n "${{ inputs.storage }}" ]; then ARGS+=(--storage "${{ inputs.storage }}"); fi
+        if [ "${{ inputs.heal }}" = "true" ]; then ARGS+=(--heal); fi
+        npx traceforge run "${ARGS[@]}"

@@ -5,6 +5,7 @@ import { compileToPlaywrightTS, formatLocatorExpr } from '../src/compiler.mjs';
 import { extractInteractiveElements, matchLocator } from '../src/dom_diff.mjs';
 import { healStep, buildUnifiedDiff } from '../src/healer.mjs';
 import { recordLiveTrace } from '../src/recorder.mjs';
+import { runLiveWorkflow } from '../src/live_runner.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 
@@ -110,11 +111,32 @@ async function main() {
   }
 
   if (cmd === 'run') {
-    const workflowPath = path.resolve(args[1]);
+    const workflowPath = path.resolve(args[1] || path.join(ROOT, 'workflows', 'export_csv.ts'));
+    const traceIdx = args.indexOf('--trace');
+    const tracePath = traceIdx >= 0 ? path.resolve(args[traceIdx + 1]) : path.join(ROOT, 'demo', 'trace.json');
+    const shouldHeal = args.includes('--heal');
+    const isLive = args.includes('--live');
+
+    if (isLive) {
+      const urlIdx = args.indexOf('--url');
+      const urlOverride = urlIdx >= 0 ? args[urlIdx + 1] : undefined;
+      const storIdx = args.indexOf('--storage');
+      const storagePath = storIdx >= 0 ? path.resolve(args[storIdx + 1]) : undefined;
+      const headed = args.includes('--headed');
+      process.exitCode = await runLiveWorkflow({
+        rootDir: ROOT,
+        tracePath,
+        workflowPath,
+        urlOverride,
+        storagePath,
+        shouldHeal,
+        headless: !headed,
+      });
+      return;
+    }
+
     const fixIdx = args.indexOf('--fixture');
     const fixturePath = fixIdx >= 0 ? path.resolve(args[fixIdx + 1]) : path.join(ROOT, 'demo', 'page_v1.html');
-    const tracePath = path.join(ROOT, 'demo', 'trace.json');
-    const shouldHeal = args.includes('--heal');
     process.exitCode = await cmdRun(tracePath, workflowPath, fixturePath, shouldHeal);
     return;
   }
@@ -124,13 +146,15 @@ async function main() {
     const goal = args[2] || 'Recorded workflow';
     const outIdx = args.indexOf('-o');
     const outPath = outIdx >= 0 ? path.resolve(args[outIdx + 1]) : path.join(ROOT, 'demo', 'recorded_trace.json');
+    const storIdx = args.indexOf('--storage');
+    const storagePath = storIdx >= 0 ? path.resolve(args[storIdx + 1]) : undefined;
     if (!url) {
-      console.error('Usage: traceforge record <url> "<goal>" [-o trace.json]');
+      console.error('Usage: traceforge record <url> "<goal>" [-o trace.json] [--storage auth.json]');
       process.exitCode = 1;
       return;
     }
     try {
-      await recordLiveTrace({ url, goal, outPath });
+      await recordLiveTrace({ url, goal, outPath, storagePath });
     } catch (err) {
       console.error(`[record] ${err.message}`);
       process.exitCode = 1;
@@ -138,7 +162,13 @@ async function main() {
     return;
   }
 
-  console.error('Usage: traceforge [demo | record <url> "<goal>" [-o trace.json] | compile <trace.json> -o <out.ts> | run <workflow.ts> --fixture <page.html> [--heal]]');
+  console.error(
+    'Usage:\n' +
+    '  traceforge demo\n' +
+    '  traceforge record <url> "<goal>" [-o trace.json] [--storage auth.json]\n' +
+    '  traceforge compile <trace.json> -o <out.ts>\n' +
+    '  traceforge run <workflow.ts> [--trace <trace.json>] [--fixture <page.html> | --live [--url <url>] [--storage auth.json] [--headed]] [--heal]'
+  );
   process.exitCode = 1;
 }
 
