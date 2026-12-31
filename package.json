@@ -1,8 +1,11 @@
 {
-  "name": "traceforge",
+  "name": "@vibhuti5/traceforge",
   "version": "0.3.0",
   "description": "Compile browser agent runs into deterministic $0-cost Playwright TypeScript with self-healing git-apply PR diffs.",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "traceforge": "./bin/traceforge.mjs"
   },
@@ -27,6 +30,7 @@
     "url": "https://github.com/vibhuti5/traceforge.git"
   },
   "scripts": {
+    "test": "node ./test/unit_test.mjs",
     "demo": "node ./bin/traceforge.mjs demo",
     "compile": "node ./bin/traceforge.mjs compile ./demo/trace.json -o ./workflows/export_csv.ts",
     "run:v1": "node ./bin/traceforge.mjs run ./workflows/export_csv.ts --fixture ./demo/page_v1.html",

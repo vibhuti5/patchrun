@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { extractInteractiveElements, compactDomForLlm, isUnstableId, matchLocator } from '../src/dom_diff.mjs';
+import { compileToPlaywrightTS } from '../src/compiler.mjs';
+import { healStep, buildUnifiedDiff } from '../src/healer.mjs';
+
+let passed = 0;
+async function test(name, fn) {
+  await fn();
+  console.log(`  PASS  ${name}`);
+  passed++;
+}
+
+console.log('=== TraceForge Unit Tests ===');
+
+await test('strips script, style, svg, and comments', () => {
+  const html = `
+    <!-- ignore me -->
+    <script>alert(1)</script>
+    <style>.a{color:red}</style>
+    <svg><path d="M0 0"/></svg>
+    <button data-testid="save-btn" aria-label="Save">Save</button>
+  `;
+  const els = extractInteractiveElements(html);
+  assert.equal(els.length, 1);
+  assert.equal(els[0].testId, 'save-btn');
+});
+
+await test('filters unstable React/Radix/hash IDs and keeps stable IDs', () => {
+  assert.equal(isUnstableId('_r25R_0_-platform-trigger'), true);
+  assert.equal(isUnstableId(':r1a:-menu'), true);
+  assert.equal(isUnstableId('radix-:r4:'), true);
+  assert.equal(isUnstableId('headlessui-menu-button'), true);
+  assert.equal(isUnstableId('a1b2c3d4e5f6a7b8'), true);
+  assert.equal(isUnstableId('checkout-submit'), false);
+});
+
+await test('deduplicates identical interactive elements', () => {
+  const html = `
+    <a href="/x">Banner</a>
+    <a href="/x">Banner</a>
+    <a href="/y">Docs</a>
+  `;
+  const els = extractInteractiveElements(html);
+  assert.equal(els.length, 3);
+  const compact = compactDomForLlm(els, { dedupe: true });
+  assert.equal(compact.split('\n').length, 2);
+});
+
+await test('compiles clean Playwright TS with idempotency guard', () => {
+  const ts = compileToPlaywrightTS({
+    name: 'sample_flow',
+    url: 'https://example.com',
+    goal: 'Submit safely',
+    steps: [
+      {
+        id: 'step_1',
+        action: 'click',
+        idempotent: true,
+        idempotencyGuard: 'Done',
+        intent: 'Click submit',
+        locators: [{ kind: 'testId', value: 'submit-btn' }],
+      },
+    ],
+  });
+  assert.match(ts, /export async function run_sample_flow/);
+  assert.match(ts, /getByText\("Done"\)/);
+  assert.match(ts, /getByTestId\("submit-btn"\)\.click\(\)/);
+});
+
+await test('heals mutated button offline and respects strict tag/role guard', async () => {
+  const html = `
+    <a href="/export" data-testid="export-link">Export CSV</a>
+    <button data-testid="trigger-csv-download" aria-label="Download CSV">Download CSV</button>
+  `;
+  const els = extractInteractiveElements(html);
+  const fix = await healStep(
+    {
+      id: 'step_3',
+      action: 'click',
+      intent: 'Click Export CSV button',
+      locators: [{ kind: 'testId', value: 'btn-export-csv' }],
+      element: { tag: 'button', role: 'button', text: 'Export CSV', ariaLabel: 'Export CSV', testId: 'btn-export-csv' },
+    },
+    els
+  );
+  assert.ok(fix);
+  assert.equal(fix.locator.value, 'trigger-csv-download');
+  assert.ok(matchLocator(fix.locator, els));
+});
+
+await test('emits contiguous non-overlapping unified diff', () => {
+  const oldCode = ['a', 'b', 'c', 'd', 'e', 'f'].join('\n');
+  const newCode = ['a', 'B', 'c', 'D', 'e', 'f'].join('\n');
+  const diff = buildUnifiedDiff('workflows/test.ts', oldCode, newCode);
+  assert.match(diff, /--- a\/workflows\/test\.ts/);
+  assert.match(diff, /\+\+\+ b\/workflows\/test\.ts/);
+  assert.equal((diff.match(/@@ /g) || []).length, 1); // merged into 1 contiguous hunk
+});
+
+console.log(`\nAll ${passed} unit tests PASSED.`);

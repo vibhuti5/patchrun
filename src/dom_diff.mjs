@@ -100,7 +100,7 @@ export function matchLocator(locator, elements) {
 export function isUnstableId(id) {
   if (!id) return false;
   // React 18/19 useId, Radix UI, HeadlessUI, or long random hex/hash IDs
-  return /^([_:]r[a-z0-9]+[_-]|radix-|headlessui-)/i.test(id) || /[a-f0-9]{12,}/i.test(id);
+  return /^([_:]r[a-z0-9]+[:_-]|radix-|headlessui-)/i.test(id) || /[a-f0-9]{12,}/i.test(id);
 }
 
 export function compactDomForLlm(elements, { dedupe = true } = {}) {

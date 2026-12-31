@@ -42,7 +42,7 @@ export async function recordLiveTrace({ url, goal, outPath, storagePath }) {
   await page.addInitScript(() => {
     function isUnstableId(id) {
       if (!id) return false;
-      return /^([_:]r[a-z0-9]+[_-]|radix-|headlessui-)/i.test(id) || /[a-f0-9]{12,}/i.test(id);
+      return /^([_:]r[a-z0-9]+[:_-]|radix-|headlessui-)/i.test(id) || /[a-f0-9]{12,}/i.test(id);
     }
 
     function buildLocators(el) {
